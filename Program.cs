@@ -15,14 +15,23 @@ namespace xShivan.Randspeech
             parsed = Args.Parse<ConversionCmdlineArgs>(args);
             if (parsed.Duration.HasValue && parsed.OutputPath != null)
             {
-                AudioConcatenator.ConcatenateWavFiles("Snippets", parsed.OutputPath, Decimal.ToDouble(parsed.Duration.Value));
+                AudioConcatenator.ConcatenateWavFiles(
+                    "Snippets",
+                    parsed.OutputPath,
+                    Decimal.ToDouble(parsed.Duration.Value)
+                );
                 return;
             }
 
             // To customize application configuration such as set high DPI settings or default font,
             // see https://aka.ms/applicationconfiguration.
             ApplicationConfiguration.Initialize();
-            Application.Run(new ConversionParamsWindow());
+
+            Form window =
+                parsed.BatchMode == true
+                    ? new BatchConversionParamsWindow()
+                    : new ConversionParamsWindow();
+            Application.Run(window);
         }
     }
 }

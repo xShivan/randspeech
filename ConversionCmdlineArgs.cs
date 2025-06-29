@@ -7,7 +7,8 @@ namespace xShivan.Randspeech
         [ArgRange(1, 180)]
         public decimal? Duration { get; set; }
 
-       
         public string? OutputPath { get; set; }
+
+        public bool? BatchMode { get; set; }
     }
 }
