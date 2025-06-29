@@ -31,11 +31,17 @@
             System.ComponentModel.ComponentResourceManager resources = new System.ComponentModel.ComponentResourceManager(typeof(BatchConversionParamsWindow));
             lvFiles = new ListView();
             ColHeaderFilename = new ColumnHeader();
+            ColHeaderLength = new ColumnHeader();
             toolStrip1 = new ToolStrip();
             btnOpenDir = new ToolStripButton();
+            btnConvert = new ToolStripButton();
             openFileDialog = new OpenFileDialog();
-            ColHeaderLength = new ColumnHeader();
+            groupBox1 = new GroupBox();
+            label1 = new Label();
+            comboBox1 = new ComboBox();
+            checkBox1 = new CheckBox();
             toolStrip1.SuspendLayout();
+            groupBox1.SuspendLayout();
             SuspendLayout();
             // 
             // lvFiles
@@ -53,10 +59,15 @@
             ColHeaderFilename.Text = "Filename";
             ColHeaderFilename.Width = 200;
             // 
+            // ColHeaderLength
+            // 
+            ColHeaderLength.Text = "Length";
+            ColHeaderLength.Width = 90;
+            // 
             // toolStrip1
             // 
             toolStrip1.ImageScalingSize = new Size(20, 20);
-            toolStrip1.Items.AddRange(new ToolStripItem[] { btnOpenDir });
+            toolStrip1.Items.AddRange(new ToolStripItem[] { btnOpenDir, btnConvert });
             toolStrip1.Location = new Point(0, 0);
             toolStrip1.Name = "toolStrip1";
             toolStrip1.Size = new Size(928, 27);
@@ -73,26 +84,74 @@
             btnOpenDir.Text = "Open directory";
             btnOpenDir.Click += btnOpenDir_Click;
             // 
+            // btnConvert
+            // 
+            btnConvert.DisplayStyle = ToolStripItemDisplayStyle.Image;
+            btnConvert.Image = (Image)resources.GetObject("btnConvert.Image");
+            btnConvert.ImageTransparentColor = Color.Magenta;
+            btnConvert.Name = "btnConvert";
+            btnConvert.Size = new Size(29, 24);
+            btnConvert.Text = "Convert";
+            btnConvert.Click += btnConvert_Click;
+            // 
             // openFileDialog
             // 
             openFileDialog.FileName = "openFileDialog";
             // 
-            // ColHeaderLength
+            // groupBox1
             // 
-            ColHeaderLength.Text = "Length";
-            ColHeaderLength.Width = 90;
+            groupBox1.Controls.Add(label1);
+            groupBox1.Controls.Add(comboBox1);
+            groupBox1.Controls.Add(checkBox1);
+            groupBox1.Location = new Point(652, 30);
+            groupBox1.Name = "groupBox1";
+            groupBox1.Size = new Size(264, 550);
+            groupBox1.TabIndex = 2;
+            groupBox1.TabStop = false;
+            groupBox1.Text = "Conversion options";
+            // 
+            // label1
+            // 
+            label1.AutoSize = true;
+            label1.Location = new Point(6, 53);
+            label1.Name = "label1";
+            label1.Size = new Size(77, 20);
+            label1.TabIndex = 2;
+            label1.Text = "Beep style";
+            // 
+            // comboBox1
+            // 
+            comboBox1.FormattingEnabled = true;
+            comboBox1.Items.AddRange(new object[] { "None", "Terran", "Vasudan" });
+            comboBox1.Location = new Point(6, 76);
+            comboBox1.Name = "comboBox1";
+            comboBox1.Size = new Size(252, 28);
+            comboBox1.TabIndex = 1;
+            // 
+            // checkBox1
+            // 
+            checkBox1.AutoSize = true;
+            checkBox1.Location = new Point(6, 26);
+            checkBox1.Name = "checkBox1";
+            checkBox1.Size = new Size(168, 24);
+            checkBox1.TabIndex = 0;
+            checkBox1.Text = "Add Vasudan speech";
+            checkBox1.UseVisualStyleBackColor = true;
             // 
             // BatchConversionParamsWindow
             // 
             AutoScaleDimensions = new SizeF(8F, 20F);
             AutoScaleMode = AutoScaleMode.Font;
             ClientSize = new Size(928, 592);
+            Controls.Add(groupBox1);
             Controls.Add(toolStrip1);
             Controls.Add(lvFiles);
             Name = "BatchConversionParamsWindow";
             Text = "BatchConversionParamsWindow";
             toolStrip1.ResumeLayout(false);
             toolStrip1.PerformLayout();
+            groupBox1.ResumeLayout(false);
+            groupBox1.PerformLayout();
             ResumeLayout(false);
             PerformLayout();
         }
@@ -105,5 +164,10 @@
         private OpenFileDialog openFileDialog;
         private ColumnHeader ColHeaderFilename;
         private ColumnHeader ColHeaderLength;
+        private ToolStripButton btnConvert;
+        private GroupBox groupBox1;
+        private CheckBox checkBox1;
+        private Label label1;
+        private ComboBox comboBox1;
     }
 }
