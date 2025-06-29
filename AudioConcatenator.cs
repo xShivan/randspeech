@@ -1,10 +1,15 @@
 ﻿using NAudio.Wave;
+using NAudio.Wave.SampleProviders;
 
 namespace xShivan.Randspeech
 {
     public class AudioConcatenator
     {
-        public static void ConcatenateWavFiles(string inputFolder, string outputPath, double minLengthInSeconds)
+        public static void ConcatenateWavFiles(
+            string inputFolder,
+            string outputPath,
+            double minLengthInSeconds
+        )
         {
             var files = Directory.GetFiles(inputFolder, "*.wav");
             if (files.Length == 0)
@@ -26,7 +31,12 @@ namespace xShivan.Randspeech
 
                 // Resample the first snippet
                 using (var snippetFile = new AudioFileReader(files[fileIndex]))
-                using (var resampler = new MediaFoundationResampler(snippetFile, new WaveFormat(16000, snippetFile.WaveFormat.Channels)))
+                using (
+                    var resampler = new MediaFoundationResampler(
+                        snippetFile,
+                        new WaveFormat(16000, snippetFile.WaveFormat.Channels)
+                    )
+                )
                 {
                     WaveFileWriter.CreateWaveFile(currentSnippetPath, resampler);
                 }
@@ -47,7 +57,12 @@ namespace xShivan.Randspeech
 
                     // Resample the new snippet
                     using (var snippetFile = new AudioFileReader(files[fileIndex]))
-                    using (var resampler = new MediaFoundationResampler(snippetFile, new WaveFormat(16000, outputFile.WaveFormat.Channels)))
+                    using (
+                        var resampler = new MediaFoundationResampler(
+                            snippetFile,
+                            new WaveFormat(16000, outputFile.WaveFormat.Channels)
+                        )
+                    )
                     {
                         WaveFileWriter.CreateWaveFile(newSnippetPath, resampler);
                     }
@@ -86,13 +101,21 @@ namespace xShivan.Randspeech
                     catch (Exception ex)
                     {
                         // Log the error but don't throw - we don't want cleanup failures to mask the main operation
-                        System.Diagnostics.Debug.WriteLine($"Failed to delete temporary file {tempFile}: {ex.Message}");
+                        System.Diagnostics.Debug.WriteLine(
+                            $"Failed to delete temporary file {tempFile}: {ex.Message}"
+                        );
                     }
                 }
             }
         }
 
-        public static void ProcessBatchFile(string inputFilePath, string outputDirectory, string prependFile, string appendFile)
+        public static void ProcessBatchFile(
+            string inputFilePath,
+            string outputDirectory,
+            string prependFile,
+            string appendFile,
+            bool addAlienSpeech = false
+        )
         {
             try
             {
@@ -110,28 +133,57 @@ namespace xShivan.Randspeech
                 string tempPrepend = Path.GetTempFileName();
                 string tempMain = Path.GetTempFileName();
                 string tempAppend = Path.GetTempFileName();
+                string tempAlienSpeech = Path.GetTempFileName();
 
                 try
                 {
                     // Resample prepend file
                     using (var prependAudio = new AudioFileReader(prependFile))
-                    using (var prependResampler = new MediaFoundationResampler(prependAudio, new WaveFormat(targetSampleRate, prependAudio.WaveFormat.Channels)))
+                    using (
+                        var prependResampler = new MediaFoundationResampler(
+                            prependAudio,
+                            new WaveFormat(targetSampleRate, prependAudio.WaveFormat.Channels)
+                        )
+                    )
                     {
                         WaveFileWriter.CreateWaveFile(tempPrepend, prependResampler);
                     }
 
                     // Resample main file
                     using (var mainAudio = new AudioFileReader(inputFilePath))
-                    using (var mainResampler = new MediaFoundationResampler(mainAudio, new WaveFormat(targetSampleRate, mainAudio.WaveFormat.Channels)))
+                    using (
+                        var mainResampler = new MediaFoundationResampler(
+                            mainAudio,
+                            new WaveFormat(targetSampleRate, mainAudio.WaveFormat.Channels)
+                        )
+                    )
                     {
                         WaveFileWriter.CreateWaveFile(tempMain, mainResampler);
                     }
 
                     // Resample append file
                     using (var appendAudio = new AudioFileReader(appendFile))
-                    using (var appendResampler = new MediaFoundationResampler(appendAudio, new WaveFormat(targetSampleRate, appendAudio.WaveFormat.Channels)))
+                    using (
+                        var appendResampler = new MediaFoundationResampler(
+                            appendAudio,
+                            new WaveFormat(targetSampleRate, appendAudio.WaveFormat.Channels)
+                        )
+                    )
                     {
                         WaveFileWriter.CreateWaveFile(tempAppend, appendResampler);
+                    }
+
+                    if (addAlienSpeech)
+                    {
+                        // Get the duration of the main file
+                        using var mainAudioForDuration = new AudioFileReader(tempMain);
+                        double mainDuration = mainAudioForDuration.TotalTime.TotalSeconds;
+
+                        // Generate alien speech that's 2 seconds shorter than the main file
+                        double alienSpeechDuration = Math.Max(0, mainDuration - 2.0);
+
+                        // Generate alien speech
+                        GenerateAlienSpeech(tempAlienSpeech, alienSpeechDuration, targetSampleRate);
                     }
 
                     // Now concatenate the resampled files
@@ -139,24 +191,119 @@ namespace xShivan.Randspeech
                     using var resampledMain = new AudioFileReader(tempMain);
                     using var resampledAppend = new AudioFileReader(tempAppend);
 
-                    // Concatenate: prepend + main + append
-                    var concatenated = resampledPrepend.FollowedBy(resampledMain).FollowedBy(resampledAppend);
+                    if (addAlienSpeech)
+                    {
+                        // Load the alien speech
+                        using var alienSpeech = new AudioFileReader(tempAlienSpeech);
 
-                    // Save the final result
-                    WaveFileWriter.CreateWaveFile(outputPath, concatenated.ToWaveProvider16());
+                        // Mix the alien speech with the main content (alien speech as background)
+                        var mixedContent = MixAudioProviders(
+                            alienSpeech,
+                            resampledMain,
+                            0.65f,
+                            1.0f
+                        ); // 30% volume for alien speech, 100% for main
+
+                        // Final concatenation: prepend + mixed content + append
+                        var concatenated = resampledPrepend
+                            .FollowedBy(mixedContent.ToSampleProvider())
+                            .FollowedBy(resampledAppend);
+
+                        // Save the final result
+                        WaveFileWriter.CreateWaveFile(outputPath, concatenated.ToWaveProvider16());
+                    }
+                    else
+                    {
+                        // Original simple concatenation: prepend + main + append
+                        var concatenated = resampledPrepend
+                            .FollowedBy(resampledMain)
+                            .FollowedBy(resampledAppend);
+
+                        // Save the final result
+                        WaveFileWriter.CreateWaveFile(outputPath, concatenated.ToWaveProvider16());
+                    }
                 }
                 finally
                 {
                     // Clean up temporary files
-                    if (File.Exists(tempPrepend)) File.Delete(tempPrepend);
-                    if (File.Exists(tempMain)) File.Delete(tempMain);
-                    if (File.Exists(tempAppend)) File.Delete(tempAppend);
+                    if (File.Exists(tempPrepend))
+                        File.Delete(tempPrepend);
+                    if (File.Exists(tempMain))
+                        File.Delete(tempMain);
+                    if (File.Exists(tempAppend))
+                        File.Delete(tempAppend);
+                    if (File.Exists(tempAlienSpeech))
+                        File.Delete(tempAlienSpeech);
                 }
             }
             catch (Exception ex)
             {
-                throw new InvalidOperationException($"Error processing file {inputFilePath}: {ex.Message}", ex);
+                throw new InvalidOperationException(
+                    $"Error processing file {inputFilePath}: {ex.Message}",
+                    ex
+                );
             }
+        }
+
+        private static void GenerateAlienSpeech(
+            string outputPath,
+            double durationSeconds,
+            int sampleRate
+        )
+        {
+            // Use the existing ConcatenateWavFiles logic but for a specific duration
+            var snippetsFolder = Path.GetFullPath("Snippets");
+            if (!Directory.Exists(snippetsFolder))
+            {
+                throw new InvalidOperationException(
+                    "Snippets folder not found for alien speech generation."
+                );
+            }
+
+            // Create a temporary file for the alien speech
+            string tempAlienPath = Path.GetTempFileName();
+            try
+            {
+                // Generate alien speech using the existing method
+                ConcatenateWavFiles(snippetsFolder, tempAlienPath, durationSeconds);
+
+                // Copy the generated file to the desired location
+                File.Copy(tempAlienPath, outputPath, true);
+            }
+            finally
+            {
+                if (File.Exists(tempAlienPath))
+                    File.Delete(tempAlienPath);
+            }
+        }
+
+        private static IWaveProvider MixAudioProviders(
+            IWaveProvider background,
+            IWaveProvider foreground,
+            float backgroundVolume,
+            float foregroundVolume
+        )
+        {
+            // Convert to sample providers
+            var backgroundSampleProvider = background.ToSampleProvider();
+            var foregroundSampleProvider = foreground.ToSampleProvider();
+
+            // Apply volume adjustments
+            var backgroundWithVolume = new VolumeSampleProvider(backgroundSampleProvider)
+            {
+                Volume = backgroundVolume,
+            };
+            var foregroundWithVolume = new VolumeSampleProvider(foregroundSampleProvider)
+            {
+                Volume = foregroundVolume,
+            };
+
+            // Create a mixing sample provider that adds the two audio streams together
+            var mixedSamples = new MixingSampleProvider(
+                new ISampleProvider[] { backgroundWithVolume, foregroundWithVolume }
+            );
+
+            return mixedSamples.ToWaveProvider16();
         }
     }
 }

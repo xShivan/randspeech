@@ -108,7 +108,8 @@ namespace xShivan.Randspeech
                             batchFile.Path,
                             outputDirectory,
                             prependFile,
-                            appendFile
+                            appendFile,
+                            checkBox1.Checked
                         );
                         processedCount++;
                     }
