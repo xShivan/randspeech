@@ -1,7 +1,8 @@
 {
   "profiles": {
     "xShivan.Randspeech": {
-      "commandName": "Project"
+      "commandName": "Project",
+      "commandLineArgs": "-duration 2 -outputPath \"C:\\FreeSpace\\TSS2 Voice acting\\out.wav\""
     }
   }
 }
