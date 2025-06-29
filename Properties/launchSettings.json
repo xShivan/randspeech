@@ -1,8 +1,7 @@
 {
   "profiles": {
     "xShivan.Randspeech": {
-      "commandName": "Project",
-      "commandLineArgs": "-batchMode true"
+      "commandName": "Project"
     }
   }
 }

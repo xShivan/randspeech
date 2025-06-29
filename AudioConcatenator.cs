@@ -7,31 +7,89 @@ namespace xShivan.Randspeech
         public static void ConcatenateWavFiles(string inputFolder, string outputPath, double minLengthInSeconds)
         {
             var files = Directory.GetFiles(inputFolder, "*.wav");
-            Random random = new Random();
-            var fileIndex = random.Next(0, files.Length);
-            var workingIndex = 0;
-            var snippetFile = new AudioFileReader(files[fileIndex]);
-            using (var resampler = new MediaFoundationResampler(snippetFile, new WaveFormat(16000, snippetFile.WaveFormat.Channels)))
-                WaveFileWriter.CreateWaveFile($"snippet{workingIndex}.wav", resampler);
-            var outputFile = new AudioFileReader($"snippet{workingIndex}.wav");
-
-            while (outputFile.TotalTime.TotalSeconds < minLengthInSeconds)
+            if (files.Length == 0)
             {
-                workingIndex++;
-                fileIndex = random.Next(0, files.Length);
-                snippetFile = new AudioFileReader(files[fileIndex]);
-                using (var resampler = new MediaFoundationResampler(snippetFile, new WaveFormat(16000, outputFile.WaveFormat.Channels)))
-                    WaveFileWriter.CreateWaveFile($"snippet{workingIndex}.wav", resampler);
-
-                // Load resampled snippet again
-                snippetFile = new AudioFileReader($"snippet{workingIndex}.wav");
-                var mergedFile = outputFile.FollowedBy(snippetFile);
-
-                WaveFileWriter.CreateWaveFile($"partial{workingIndex}.wav", mergedFile.ToWaveProvider16());
-                outputFile = new AudioFileReader($"partial{workingIndex}.wav");
+                throw new InvalidOperationException("No WAV files found in the input folder.");
             }
 
-            WaveFileWriter.CreateWaveFile(outputPath, outputFile.ToMono().ToWaveProvider16());
+            Random random = new Random();
+            var workingIndex = 0;
+            var tempFiles = new List<string>();
+            AudioFileReader? outputFile = null;
+
+            try
+            {
+                // Start with the first random snippet
+                var fileIndex = random.Next(0, files.Length);
+                string currentSnippetPath = $"snippet{workingIndex}.wav";
+                tempFiles.Add(currentSnippetPath);
+
+                // Resample the first snippet
+                using (var snippetFile = new AudioFileReader(files[fileIndex]))
+                using (var resampler = new MediaFoundationResampler(snippetFile, new WaveFormat(16000, snippetFile.WaveFormat.Channels)))
+                {
+                    WaveFileWriter.CreateWaveFile(currentSnippetPath, resampler);
+                }
+
+                // Load the resampled snippet as our starting point
+                outputFile = new AudioFileReader(currentSnippetPath);
+
+                // Keep adding snippets until we reach the desired length
+                while (outputFile.TotalTime.TotalSeconds < minLengthInSeconds)
+                {
+                    workingIndex++;
+                    fileIndex = random.Next(0, files.Length);
+
+                    string newSnippetPath = $"snippet{workingIndex}.wav";
+                    string partialPath = $"partial{workingIndex}.wav";
+                    tempFiles.Add(newSnippetPath);
+                    tempFiles.Add(partialPath);
+
+                    // Resample the new snippet
+                    using (var snippetFile = new AudioFileReader(files[fileIndex]))
+                    using (var resampler = new MediaFoundationResampler(snippetFile, new WaveFormat(16000, outputFile.WaveFormat.Channels)))
+                    {
+                        WaveFileWriter.CreateWaveFile(newSnippetPath, resampler);
+                    }
+
+                    // Load the resampled snippet and concatenate
+                    using (var newSnippetFile = new AudioFileReader(newSnippetPath))
+                    {
+                        var mergedFile = outputFile.FollowedBy(newSnippetFile);
+                        WaveFileWriter.CreateWaveFile(partialPath, mergedFile.ToWaveProvider16());
+                    }
+
+                    // Dispose the current output file and load the new partial
+                    outputFile.Dispose();
+                    outputFile = new AudioFileReader(partialPath);
+                }
+
+                // Create the final output file
+                var finalOutput = outputFile.ToMono().ToWaveProvider16();
+                WaveFileWriter.CreateWaveFile(outputPath, finalOutput);
+            }
+            finally
+            {
+                // Dispose the output file if it exists
+                outputFile?.Dispose();
+
+                // Clean up all temporary files
+                foreach (var tempFile in tempFiles)
+                {
+                    try
+                    {
+                        if (File.Exists(tempFile))
+                        {
+                            File.Delete(tempFile);
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        // Log the error but don't throw - we don't want cleanup failures to mask the main operation
+                        System.Diagnostics.Debug.WriteLine($"Failed to delete temporary file {tempFile}: {ex.Message}");
+                    }
+                }
+            }
         }
 
         public static void ProcessBatchFile(string inputFilePath, string outputDirectory, string prependFile, string appendFile)
