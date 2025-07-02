@@ -109,7 +109,8 @@ namespace xShivan.Randspeech
                             outputDirectory,
                             prependFile,
                             appendFile,
-                            checkBox1.Checked
+                            checkBox1.Checked,
+                            cbxOgg.Checked
                         );
                         processedCount++;
                     }

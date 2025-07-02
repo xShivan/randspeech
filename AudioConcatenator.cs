@@ -1,5 +1,6 @@
 ﻿using NAudio.Wave;
 using NAudio.Wave.SampleProviders;
+using FFMpegCore;
 
 namespace xShivan.Randspeech
 {
@@ -114,7 +115,8 @@ namespace xShivan.Randspeech
             string outputDirectory,
             string prependFile,
             string appendFile,
-            bool addAlienSpeech = false
+            bool addAlienSpeech,
+            bool asOgg
         )
         {
             try
@@ -125,6 +127,7 @@ namespace xShivan.Randspeech
                 // Get the filename for the output
                 string fileName = Path.GetFileNameWithoutExtension(inputFilePath);
                 string outputPath = Path.Combine(outputDirectory, $"{fileName}.wav");
+                string oggPath = Path.Combine(outputDirectory, $"{fileName}.ogg");
 
                 // Define target sample rate (16kHz is commonly used for speech)
                 int targetSampleRate = 16000;
@@ -200,9 +203,9 @@ namespace xShivan.Randspeech
                         var mixedContent = MixAudioProviders(
                             alienSpeech,
                             resampledMain,
-                            0.65f,
+                            0.55f,
                             1.0f
-                        ); // 30% volume for alien speech, 100% for main
+                        );
 
                         // Final concatenation: prepend + mixed content + append
                         var concatenated = resampledPrepend
@@ -211,6 +214,18 @@ namespace xShivan.Randspeech
 
                         // Save the final result
                         WaveFileWriter.CreateWaveFile(outputPath, concatenated.ToWaveProvider16());
+
+                        // Convert to OGG if requested
+                        if (asOgg)
+                        {
+                            FFMpegArguments
+                                .FromFileInput(outputPath)
+                                .OutputToFile(oggPath, overwrite: true, options => options.WithAudioCodec("libvorbis"))
+                                .ProcessSynchronously();
+                            // Optionally delete the intermediate WAV file
+                            if (File.Exists(outputPath))
+                                File.Delete(outputPath);
+                        }
                     }
                     else
                     {
@@ -221,6 +236,18 @@ namespace xShivan.Randspeech
 
                         // Save the final result
                         WaveFileWriter.CreateWaveFile(outputPath, concatenated.ToWaveProvider16());
+
+                        // Convert to OGG if requested
+                        if (asOgg)
+                        {
+                            FFMpegArguments
+                                .FromFileInput(outputPath)
+                                .OutputToFile(oggPath, overwrite: true, options => options.WithAudioCodec("libvorbis"))
+                                .ProcessSynchronously();
+                            // Optionally delete the intermediate WAV file
+                            if (File.Exists(outputPath))
+                                File.Delete(outputPath);
+                        }
                     }
                 }
                 finally

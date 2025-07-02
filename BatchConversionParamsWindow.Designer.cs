@@ -40,6 +40,7 @@
             label1 = new Label();
             comboBox1 = new ComboBox();
             checkBox1 = new CheckBox();
+            cbxOgg = new CheckBox();
             toolStrip1.SuspendLayout();
             groupBox1.SuspendLayout();
             SuspendLayout();
@@ -100,6 +101,7 @@
             // 
             // groupBox1
             // 
+            groupBox1.Controls.Add(cbxOgg);
             groupBox1.Controls.Add(label1);
             groupBox1.Controls.Add(comboBox1);
             groupBox1.Controls.Add(checkBox1);
@@ -138,6 +140,16 @@
             checkBox1.Text = "Add Vasudan speech";
             checkBox1.UseVisualStyleBackColor = true;
             // 
+            // cbxOgg
+            // 
+            cbxOgg.AutoSize = true;
+            cbxOgg.Location = new Point(6, 110);
+            cbxOgg.Name = "cbxOgg";
+            cbxOgg.Size = new Size(111, 24);
+            cbxOgg.TabIndex = 3;
+            cbxOgg.Text = "Save as ogg";
+            cbxOgg.UseVisualStyleBackColor = true;
+            // 
             // BatchConversionParamsWindow
             // 
             AutoScaleDimensions = new SizeF(8F, 20F);
@@ -169,5 +181,6 @@
         private CheckBox checkBox1;
         private Label label1;
         private ComboBox comboBox1;
+        private CheckBox cbxOgg;
     }
 }
