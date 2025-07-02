@@ -62,30 +62,13 @@ namespace xShivan.Randspeech
             }
 
             // Define the prepend and append files
-            string prependFile = Path.Combine("Beeps", "v_msgstart.wav");
-            string appendFile = Path.Combine("Beeps", "v_msgend.wav");
+            string? prependFile = null;
+            string? appendFile = null;
 
-            // Check if the prepend and append files exist
-            if (!File.Exists(prependFile))
+            if (cbxBeep.SelectedItem == "Vasudan")
             {
-                MessageBox.Show(
-                    $"Prepend file not found: {prependFile}",
-                    "File Not Found",
-                    MessageBoxButtons.OK,
-                    MessageBoxIcon.Error
-                );
-                return;
-            }
-
-            if (!File.Exists(appendFile))
-            {
-                MessageBox.Show(
-                    $"Append file not found: {appendFile}",
-                    "File Not Found",
-                    MessageBoxButtons.OK,
-                    MessageBoxIcon.Error
-                );
-                return;
+                prependFile = Path.Combine("Beeps", "v_msgstart.wav");
+                appendFile = Path.Combine("Beeps", "v_msgend.wav");
             }
 
             // Create output directory path

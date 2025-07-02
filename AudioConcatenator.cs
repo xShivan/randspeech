@@ -1,6 +1,6 @@
-﻿using NAudio.Wave;
+﻿using FFMpegCore;
+using NAudio.Wave;
 using NAudio.Wave.SampleProviders;
-using FFMpegCore;
 
 namespace xShivan.Randspeech
 {
@@ -113,8 +113,8 @@ namespace xShivan.Randspeech
         public static void ProcessBatchFile(
             string inputFilePath,
             string outputDirectory,
-            string prependFile,
-            string appendFile,
+            string? prependFile,
+            string? appendFile,
             bool addAlienSpeech,
             bool asOgg
         )
@@ -133,23 +133,26 @@ namespace xShivan.Randspeech
                 int targetSampleRate = 16000;
 
                 // Create temporary files for resampled audio
-                string tempPrepend = Path.GetTempFileName();
+                string? tempPrepend = prependFile != null ? Path.GetTempFileName() : null;
                 string tempMain = Path.GetTempFileName();
-                string tempAppend = Path.GetTempFileName();
+                string? tempAppend = appendFile != null ? Path.GetTempFileName() : null;
                 string tempAlienSpeech = Path.GetTempFileName();
 
                 try
                 {
-                    // Resample prepend file
-                    using (var prependAudio = new AudioFileReader(prependFile))
-                    using (
-                        var prependResampler = new MediaFoundationResampler(
-                            prependAudio,
-                            new WaveFormat(targetSampleRate, prependAudio.WaveFormat.Channels)
-                        )
-                    )
+                    // Resample prepend file if present
+                    if (prependFile != null && tempPrepend != null)
                     {
-                        WaveFileWriter.CreateWaveFile(tempPrepend, prependResampler);
+                        using (var prependAudio = new AudioFileReader(prependFile))
+                        using (
+                            var prependResampler = new MediaFoundationResampler(
+                                prependAudio,
+                                new WaveFormat(targetSampleRate, prependAudio.WaveFormat.Channels)
+                            )
+                        )
+                        {
+                            WaveFileWriter.CreateWaveFile(tempPrepend, prependResampler);
+                        }
                     }
 
                     // Resample main file
@@ -164,16 +167,19 @@ namespace xShivan.Randspeech
                         WaveFileWriter.CreateWaveFile(tempMain, mainResampler);
                     }
 
-                    // Resample append file
-                    using (var appendAudio = new AudioFileReader(appendFile))
-                    using (
-                        var appendResampler = new MediaFoundationResampler(
-                            appendAudio,
-                            new WaveFormat(targetSampleRate, appendAudio.WaveFormat.Channels)
-                        )
-                    )
+                    // Resample append file if present
+                    if (appendFile != null && tempAppend != null)
                     {
-                        WaveFileWriter.CreateWaveFile(tempAppend, appendResampler);
+                        using (var appendAudio = new AudioFileReader(appendFile))
+                        using (
+                            var appendResampler = new MediaFoundationResampler(
+                                appendAudio,
+                                new WaveFormat(targetSampleRate, appendAudio.WaveFormat.Channels)
+                            )
+                        )
+                        {
+                            WaveFileWriter.CreateWaveFile(tempAppend, appendResampler);
+                        }
                     }
 
                     if (addAlienSpeech)
@@ -189,10 +195,12 @@ namespace xShivan.Randspeech
                         GenerateAlienSpeech(tempAlienSpeech, alienSpeechDuration, targetSampleRate);
                     }
 
-                    // Now concatenate the resampled files
-                    using var resampledPrepend = new AudioFileReader(tempPrepend);
-                    using var resampledMain = new AudioFileReader(tempMain);
-                    using var resampledAppend = new AudioFileReader(tempAppend);
+                    // Prepare the list of audio segments to concatenate
+                    var audioSegments = new List<AudioFileReader>();
+                    if (tempPrepend != null && File.Exists(tempPrepend))
+                        audioSegments.Add(new AudioFileReader(tempPrepend));
+                    var resampledMain = new AudioFileReader(tempMain);
+                    var resampledAppend = tempAppend != null && File.Exists(tempAppend) ? new AudioFileReader(tempAppend) : null;
 
                     if (addAlienSpeech)
                     {
@@ -207,10 +215,12 @@ namespace xShivan.Randspeech
                             1.0f
                         );
 
-                        // Final concatenation: prepend + mixed content + append
-                        var concatenated = resampledPrepend
-                            .FollowedBy(mixedContent.ToSampleProvider())
-                            .FollowedBy(resampledAppend);
+                        // Final concatenation: [prepend?] + mixed content + [append?]
+                        var concatenated = audioSegments
+                            .Select(seg => seg.ToSampleProvider())
+                            .Concat(new[] { mixedContent.ToSampleProvider() })
+                            .Concat(resampledAppend != null ? new[] { resampledAppend.ToSampleProvider() } : Array.Empty<ISampleProvider>())
+                            .Aggregate((prev, next) => prev.FollowedBy(next));
 
                         // Save the final result
                         WaveFileWriter.CreateWaveFile(outputPath, concatenated.ToWaveProvider16());
@@ -220,7 +230,11 @@ namespace xShivan.Randspeech
                         {
                             FFMpegArguments
                                 .FromFileInput(outputPath)
-                                .OutputToFile(oggPath, overwrite: true, options => options.WithAudioCodec("libvorbis"))
+                                .OutputToFile(
+                                    oggPath,
+                                    overwrite: true,
+                                    options => options.WithAudioCodec("libvorbis")
+                                )
                                 .ProcessSynchronously();
                             // Optionally delete the intermediate WAV file
                             if (File.Exists(outputPath))
@@ -229,10 +243,12 @@ namespace xShivan.Randspeech
                     }
                     else
                     {
-                        // Original simple concatenation: prepend + main + append
-                        var concatenated = resampledPrepend
-                            .FollowedBy(resampledMain)
-                            .FollowedBy(resampledAppend);
+                        // Original simple concatenation: [prepend?] + main + [append?]
+                        var concatenated = audioSegments
+                            .Select(seg => seg.ToSampleProvider())
+                            .Concat(new[] { resampledMain.ToSampleProvider() })
+                            .Concat(resampledAppend != null ? new[] { resampledAppend.ToSampleProvider() } : Array.Empty<ISampleProvider>())
+                            .Aggregate((prev, next) => prev.FollowedBy(next));
 
                         // Save the final result
                         WaveFileWriter.CreateWaveFile(outputPath, concatenated.ToWaveProvider16());
@@ -242,22 +258,32 @@ namespace xShivan.Randspeech
                         {
                             FFMpegArguments
                                 .FromFileInput(outputPath)
-                                .OutputToFile(oggPath, overwrite: true, options => options.WithAudioCodec("libvorbis"))
+                                .OutputToFile(
+                                    oggPath,
+                                    overwrite: true,
+                                    options => options.WithAudioCodec("libvorbis")
+                                )
                                 .ProcessSynchronously();
                             // Optionally delete the intermediate WAV file
                             if (File.Exists(outputPath))
                                 File.Delete(outputPath);
                         }
                     }
+
+                    // Dispose all AudioFileReaders in audioSegments
+                    foreach (var seg in audioSegments)
+                        seg.Dispose();
+                    resampledMain.Dispose();
+                    resampledAppend?.Dispose();
                 }
                 finally
                 {
                     // Clean up temporary files
-                    if (File.Exists(tempPrepend))
+                    if (tempPrepend != null && File.Exists(tempPrepend))
                         File.Delete(tempPrepend);
                     if (File.Exists(tempMain))
                         File.Delete(tempMain);
-                    if (File.Exists(tempAppend))
+                    if (tempAppend != null && File.Exists(tempAppend))
                         File.Delete(tempAppend);
                     if (File.Exists(tempAlienSpeech))
                         File.Delete(tempAlienSpeech);
