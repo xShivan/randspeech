@@ -28,6 +28,7 @@
         /// </summary>
         private void InitializeComponent()
         {
+            System.ComponentModel.ComponentResourceManager resources = new System.ComponentModel.ComponentResourceManager(typeof(ConversionParamsWindow));
             btnSelectSrc = new Button();
             groupBox1 = new GroupBox();
             lblPath = new Label();
@@ -126,9 +127,10 @@
             Controls.Add(groupBox2);
             Controls.Add(groupBox1);
             FormBorderStyle = FormBorderStyle.FixedSingle;
+            Icon = (Icon)resources.GetObject("$this.Icon");
             MaximizeBox = false;
             Name = "ConversionParamsWindow";
-            Text = "Randspeech";
+            Text = "Vasudan speech generator";
             Load += ConversionParamsWindow_Load;
             groupBox1.ResumeLayout(false);
             groupBox1.PerformLayout();

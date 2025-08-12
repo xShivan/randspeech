@@ -14,28 +14,30 @@ namespace xShivan.Randspeech
 
         private void btnOpenDir_Click(object sender, EventArgs e)
         {
-            using (var fbd = new FolderBrowserDialog())
+            using var fbd = new FolderBrowserDialog();
+            fbd.InitialDirectory = Environment.GetFolderPath(Environment.SpecialFolder.Desktop);
+            if (!string.IsNullOrWhiteSpace(_sourceDirectory))
             {
-                fbd.InitialDirectory = Environment.GetFolderPath(Environment.SpecialFolder.Desktop);
-                var result = fbd.ShowDialog();
+                fbd.InitialDirectory = _sourceDirectory;
+            }
+            var result = fbd.ShowDialog();
 
-                if (result == DialogResult.OK && !String.IsNullOrWhiteSpace(fbd.SelectedPath))
+            if (result == DialogResult.OK && !String.IsNullOrWhiteSpace(fbd.SelectedPath))
+            {
+                try
                 {
-                    try
-                    {
-                        _sourceDirectory = fbd.SelectedPath;
-                        _batchParams = BatchParams.Init(fbd.SelectedPath);
-                        ShowBatch();
-                    }
-                    catch (ArgumentException ex)
-                    {
-                        MessageBox.Show(
-                            $"Error: {ex.Message}",
-                            "Error",
-                            MessageBoxButtons.OK,
-                            MessageBoxIcon.Error
-                        );
-                    }
+                    _sourceDirectory = fbd.SelectedPath;
+                    _batchParams = BatchParams.Init(fbd.SelectedPath);
+                    ShowBatch();
+                }
+                catch (ArgumentException ex)
+                {
+                    MessageBox.Show(
+                        $"Error: {ex.Message}",
+                        "Error",
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.Error
+                    );
                 }
             }
         }
@@ -61,7 +63,6 @@ namespace xShivan.Randspeech
                 return;
             }
 
-            // Define the prepend and append files
             string? prependFile = null;
             string? appendFile = null;
 
@@ -71,12 +72,16 @@ namespace xShivan.Randspeech
                 appendFile = Path.Combine("Beeps", "v_msgend.wav");
             }
 
-            // Create output directory path
+            if (cbxBeep.SelectedItem == "Terran")
+            {
+                prependFile = Path.Combine("Beeps", "tcap_msgstart.wav");
+                appendFile = Path.Combine("Beeps", "tcap_msgend.wav");
+            }
+
             string outputDirectory = Path.Combine(_sourceDirectory, "output");
 
             try
             {
-                // Disable the convert button during processing
                 btnConvert.Enabled = false;
                 btnConvert.Text = "Converting...";
 
@@ -126,7 +131,6 @@ namespace xShivan.Randspeech
             }
             finally
             {
-                // Re-enable the convert button
                 btnConvert.Enabled = true;
                 btnConvert.Text = "Convert";
             }

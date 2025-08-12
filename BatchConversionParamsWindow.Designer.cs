@@ -47,10 +47,11 @@
             // 
             // lvFiles
             // 
+            lvFiles.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
             lvFiles.Columns.AddRange(new ColumnHeader[] { ColHeaderFilename, ColHeaderLength });
             lvFiles.Location = new Point(12, 30);
             lvFiles.Name = "lvFiles";
-            lvFiles.Size = new Size(387, 550);
+            lvFiles.Size = new Size(634, 550);
             lvFiles.TabIndex = 0;
             lvFiles.UseCompatibleStateImageBehavior = false;
             lvFiles.View = View.Details;
@@ -58,12 +59,12 @@
             // ColHeaderFilename
             // 
             ColHeaderFilename.Text = "Filename";
-            ColHeaderFilename.Width = 200;
+            ColHeaderFilename.Width = 400;
             // 
             // ColHeaderLength
             // 
             ColHeaderLength.Text = "Length";
-            ColHeaderLength.Width = 90;
+            ColHeaderLength.Width = 120;
             // 
             // toolStrip1
             // 
@@ -101,6 +102,7 @@
             // 
             // groupBox1
             // 
+            groupBox1.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Right;
             groupBox1.Controls.Add(cbxOgg);
             groupBox1.Controls.Add(label1);
             groupBox1.Controls.Add(cbxBeep);
@@ -158,8 +160,9 @@
             Controls.Add(groupBox1);
             Controls.Add(toolStrip1);
             Controls.Add(lvFiles);
+            Icon = (Icon)resources.GetObject("$this.Icon");
             Name = "BatchConversionParamsWindow";
-            Text = "BatchConversionParamsWindow";
+            Text = "Batch speech processing";
             toolStrip1.ResumeLayout(false);
             toolStrip1.PerformLayout();
             groupBox1.ResumeLayout(false);

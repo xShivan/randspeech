@@ -9,6 +9,6 @@ namespace xShivan.Randspeech
 
         public string? OutputPath { get; set; }
 
-        public bool? BatchMode { get; set; }
+        public string? Mode { get; set; }
     }
 }

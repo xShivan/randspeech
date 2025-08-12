@@ -27,11 +27,18 @@ namespace xShivan.Randspeech
             // see https://aka.ms/applicationconfiguration.
             ApplicationConfiguration.Initialize();
 
-            Form window =
-                parsed.BatchMode == true
-                    ? new BatchConversionParamsWindow()
-                    : new ConversionParamsWindow();
-            Application.Run(window);
+            if (parsed.Mode?.ToLower() == "batch")
+            {
+                Application.Run(new BatchConversionParamsWindow());
+            }
+            else if (parsed.Mode?.ToLower() == "speech")
+            {
+                Application.Run(new ConversionParamsWindow());
+            }
+            else if (parsed.Mode == null)
+            {
+                Application.Run(new SelectModeWindow());
+            }
         }
     }
 }

@@ -17,7 +17,11 @@ namespace xShivan.Randspeech
             if (result != DialogResult.OK)
                 return;
 
-            AudioConcatenator.ConcatenateWavFiles(SnippetsPath, saveFileDialog.FileName, Decimal.ToDouble(ctrlLength.Value));
+            AudioConcatenator.ConcatenateWavFiles(
+                SnippetsPath,
+                saveFileDialog.FileName,
+                Decimal.ToDouble(ctrlLength.Value)
+            );
             saveFileDialog.InitialDirectory = Path.GetDirectoryName(saveFileDialog.FileName);
         }
 
