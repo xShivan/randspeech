@@ -116,6 +116,7 @@ namespace xShivan.Randspeech
             string? prependFile,
             string? appendFile,
             bool addAlienSpeech,
+            int alienSpeechVolume,
             bool asOgg
         )
         {
@@ -207,11 +208,12 @@ namespace xShivan.Randspeech
                         // Load the alien speech
                         using var alienSpeech = new AudioFileReader(tempAlienSpeech);
 
+                        var backgroundVolume = (float)alienSpeechVolume / 100;
                         // Mix the alien speech with the main content (alien speech as background)
                         var mixedContent = MixAudioProviders(
                             alienSpeech,
                             resampledMain,
-                            0.55f,
+                            backgroundVolume,
                             1.0f
                         );
 

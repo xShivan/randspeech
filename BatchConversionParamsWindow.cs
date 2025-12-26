@@ -6,6 +6,7 @@ namespace xShivan.Randspeech
     {
         private BatchParams? _batchParams;
         private string? _sourceDirectory;
+        int VasudanSpeechVolume = AppConst.VasudanSpeechDefaultVolume;   
 
         public BatchConversionParamsWindow()
         {
@@ -97,7 +98,8 @@ namespace xShivan.Randspeech
                             outputDirectory,
                             prependFile,
                             appendFile,
-                            checkBox1.Checked,
+                            chBoxVasudanSpeech.Checked,
+                            VasudanSpeechVolume,
                             cbxOgg.Checked
                         );
                         processedCount++;
@@ -134,6 +136,12 @@ namespace xShivan.Randspeech
                 btnConvert.Enabled = true;
                 btnConvert.Text = "Convert";
             }
+        }
+
+        private void tackBarVasudanSpeech_Scroll(object sender, EventArgs e)
+        {
+            VasudanSpeechVolume = tackBarVasudanSpeech.Value;
+            chBoxVasudanSpeech.Text = $"Vasudan Speech Volume ({VasudanSpeechVolume}%)";
         }
     }
 }
